@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity Quota Manager</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='30' fill='%230a0a0f'/%3E%3Ccircle cx='50' cy='50' r='22' fill='none' stroke='url(%23g)' stroke-width='6'/%3E%3Cpath d='M38 50 L46 58 L62 42' fill='none' stroke='%2310b981' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-base: #050505;
+            --bg-panel: #0f0f13;
+            --bg-card: #16161c;
+            --border: #22222a;
+            --border-hover: #33333f;
+            
+            --primary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text-main: #f4f4f5;
+            --text-sub: #a1a1aa;
+            --text-dim: #52525b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 96vw;
+            height: 92vh;
+            max-width: 1500px;
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 24px;
+            background: transparent;
+        }
+
+        /* Left Panel - Insights */
+        .insights-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .panel-header {
+            padding: 32px 32px 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin-bottom: 40px;
+        }
+        .brand svg { width: 20px; height: 20px; fill: var(--primary); }
+
+        .hero-stats {
+            margin-bottom: 24px;
+        }
+        .hero-stats h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #fff, #a1a1aa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-stats h1.ready { background: linear-gradient(135deg, var(--success), #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero-stats h1.exhausted { background: linear-gradient(135deg, var(--danger), #fca5a5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .hero-stats p {
+            font-size: 0.95rem;
+            color: var(--text-sub);
+        }
+
+        .chart-section {
+            flex: 1;
+            padding: 0 32px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+        .chart-header {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        .chart-container {
+            height: 220px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 16px 12px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+        }
+        
+        .chart-bar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .chart-bar {
+            width: 24px;
+            background: linear-gradient(to top, var(--primary), #c084fc);
+            border-radius: 4px 4px 0 0;
+            min-height: 4px;
+            transition: height 0.5s ease;
+            position: relative;
+        }
+        
+        .chart-bar:hover::after {
+            content: attr(data-val) " exhausted";
+            position: absolute;
+            top: -26px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #fff;
+            color: #000;
+            font-size: 0.7rem;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            z-index: 10;
+        }
+
+        .chart-lbl { font-size: 0.65rem; color: var(--text-dim); font-weight: 500; }
+
+        .bottom-settings {
+            padding: 16px 32px 24px;
+            display: flex;
+            gap: 8px;
+            border-top: 1px solid var(--border);
+            align-items: center;
+        }
+
+        /* Right Panel - Accounts */
+        .accounts-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .accounts-header {
+            padding: 32px 40px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .accounts-header h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .search-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 8px;
+            color: var(--text-main);
+            outline: none;
+            width: 240px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            transition: border-color 0.2s;
+        }
+        .search-box:focus { border-color: var(--primary); }
+
+        .accounts-list {
+            flex: 1;
+            padding: 24px 40px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Compact Account Row */
+        .acc-row {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: grid;
+            grid-template-columns: 2.5fr 1.5fr auto;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.2s ease;
+        }
+        .acc-row:hover { border-color: var(--border-hover); background: #1a1a21; }
+
+        .acc-info { display: flex; flex-direction: column; gap: 4px; }
+        .acc-name { font-weight: 600; font-size: 1.05rem; color: var(--text-main); }
+        .acc-email { font-size: 0.75rem; color: var(--text-sub); font-family: monospace; }
+        
+        .acc-status {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .timer { font-family: 'Outfit', sans-serif; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+        
+        .progress-bg {
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 2px;
+            width: 100%;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--danger);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 1s linear;
+        }
+
+        .badge-ready { color: var(--success); font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .badge-ready::before { content: ''; width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 8px var(--success); }
+
+        .acc-actions { display: flex; gap: 8px; }
+
+        /* Buttons */
+        .btn {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover { background: #22222a; }
+        
+        .btn-exhaust { color: #fca5a5; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2); }
+        .btn-exhaust:hover { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); }
+        
+        .btn-restore { color: #6ee7b7; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); }
+        .btn-restore:hover { background: rgba(16, 185, 129, 0.2); border-color: var(--success); }
+
+        .btn-primary { background: var(--primary); color: #fff; border: none; }
+        .btn-primary:hover { background: #7c3aed; }
+        
+        .btn-icon { padding: 8px; }
+        .btn-icon svg { width: 14px; height: 14px; fill: currentColor; }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(4px);
+            z-index: 1000; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .modal-card {
+            background: var(--bg-panel); border: 1px solid var(--border);
+            border-radius: 16px; width: 400px; padding: 24px;
+            transform: translateY(10px); transition: transform 0.2s;
+        }
+        .modal-overlay.active .modal-card { transform: translateY(0); }
+        
+        .modal-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .modal-header h2 { font-size: 1.2rem; }
+        .modal-close { background: none; border: none; color: var(--text-sub); cursor: pointer; }
+        
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 0.8rem; color: var(--text-sub); margin-bottom: 6px; }
+        .form-group input, .form-group select {
+            width: 100%; background: var(--bg-card); border: 1px solid var(--border);
+            padding: 10px; border-radius: 6px; color: var(--text-main); font-family: inherit;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary); outline: none; }
+        
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        
+        .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+        .empty-msg { text-align: center; color: var(--text-dim); padding: 40px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Left Panel: Insights & Graph -->
+        <aside class="insights-panel">
+            <div class="panel-header">
+                <div class="brand">
+                    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+                    Antigravity Tokens
+                </div>
+                
+                <div class="hero-stats" id="hero-stats">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="chart-header">Usage Intensity (7 Days)</div>
+                <div class="chart-container" id="chart-bars">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <div class="bottom-settings">
+                <button class="btn btn-primary" onclick="openAddModal()">
+                    <svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:currentColor; margin-right:4px;"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> Add Pool
+                </button>
+                <div style="flex:1"></div>
+                <button class="btn btn-icon" onclick="exportBackup()" title="Export Pools Backup (JSON)">
+                    <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+                </button>
+                <button class="btn btn-icon" onclick="importBackup()" title="Import Pools Backup (JSON)">
+                    <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+                </button>
+                <button class="btn btn-icon" onclick="clearLogs()" title="Clear Graph History">
+                    <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Right Panel: Accounts List -->
+        <main class="accounts-panel">
+            <div class="accounts-header">
+                <h2>Pool Overview</h2>
+                <input type="text" id="search-input" class="search-box" placeholder="Search accounts..." oninput="renderAccounts()">
+            </div>
+            
+            <div class="accounts-list" id="accounts-container">
+                <!-- Populated by JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="account-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="modal-title">Account</h2>
+                <button class="modal-close" onclick="closeModal()">
+                    <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:currentColor;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                </button>
+            </div>
+            <form id="account-form" onsubmit="handleFormSubmit(event)">
+                <input type="hidden" id="form-account-id">
+                <div class="form-group">
+                    <label>Account Name</label>
+                    <input type="text" id="form-name" required placeholder="Jay Prime">
+                </div>
+                <div class="form-group">
+                    <label>Email / Label</label>
+                    <input type="text" id="form-email" placeholder="jay@autobit.co">
+                </div>
+                <div class="form-group">
+                    <label>Current Status</label>
+                    <select id="form-status" onchange="toggleCooldownInputs()">
+                        <option value="available">🟢 Ready to use</option>
+                        <option value="exhausted">🔴 In Cooldown</option>
+                    </select>
+                </div>
+                <div id="cooldown-adjustments" style="display: none; margin-top: 8px;">
+                    <label style="color: var(--warning); margin-bottom: 8px; display:block;">Already in cooldown? Set remaining time:</label>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Days Left</label>
+                            <input type="number" id="form-cooldown-days" min="0" max="7" value="7">
+                        </div>
+                        <div class="form-group">
+                            <label>Hours Left</label>
+                            <input type="number" id="form-cooldown-hours" min="0" max="23" value="0">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Pool</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let accounts = [];
+        let activityLogs = [];
+        const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+        window.addEventListener('load', () => {
+            const storedAcc = localStorage.getItem('ag_accounts_v2');
+            const storedLogs = localStorage.getItem('ag_logs_v2');
+            
+            if (storedAcc) {
+                accounts = JSON.parse(storedAcc);
+            } else {
+                const v1Acc = localStorage.getItem('antigravity_accounts');
+                if (v1Acc) { accounts = JSON.parse(v1Acc); saveToStorage(); }
+            }
+
+            if (storedLogs) {
+                activityLogs = JSON.parse(storedLogs);
+            } else {
+                const v1Logs = localStorage.getItem('antigravity_logs');
+                if (v1Logs) { activityLogs = JSON.parse(v1Logs); saveToStorage(); }
+            }
+
+            renderAll();
+            setInterval(tick, 1000);
+        });
+
+        function saveToStorage() {
+            localStorage.setItem('ag_accounts_v2', JSON.stringify(accounts));
+            localStorage.setItem('ag_logs_v2', JSON.stringify(activityLogs));
+        }
+
+        function renderAll() {
+            sortAccounts();
+            renderHero();
+            renderAccounts();
+            renderChart();
+        }
+
+        // Feature: Sort Ascending - Usable ones sit at the top
+        function sortAccounts() {
+            accounts.sort((a, b) => {
+                if (a.status === 'available' && b.status !== 'available') return -1;
+                if (b.status === 'available' && a.status !== 'available') return 1;
+                if (a.status === 'exhausted' && b.status === 'exhausted') {
+                    return (a.cooldownEnd || Infinity) - (b.cooldownEnd || Infinity);
+                }
+                return 0;
+            });
+        }
+
+        function renderHero() {
+            const container = document.getElementById('hero-stats');
+            const available = accounts.filter(a => a.status === 'available').length;
+            const total = accounts.length;
+
+            if (total === 0) {
+                container.innerHTML = `<h1>0 Ready</h1><p>No accounts configured yet.</p>`;
+                return;
+            }
+
+            if (available > 0) {
+                container.innerHTML = `<h1 class="ready">${available} Ready</h1><p>Out of ${total} total pools.</p>`;
+            } else {
+                container.innerHTML = `<h1 class="exhausted">0 Ready</h1><p>All pools are currently in cooldown.</p>`;
+            }
+        }
+
+        function renderAccounts() {
+            const container = document.getElementById('accounts-container');
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+            container.innerHTML = '';
+
+            const filtered = accounts.filter(acc => 
+                acc.name.toLowerCase().includes(searchVal) || 
+                (acc.email && acc.email.toLowerCase().includes(searchVal))
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="empty-msg">No accounts found in your pool.</div>`;
+                return;
+            }
+
+            filtered.forEach(acc => {
+                const row = document.createElement('div');
+                row.className = 'acc-row';
+                
+                const isEx = acc.status === 'exhausted';
+
+                let statusHTML = `<div class="badge-ready">Ready to deploy</div>`;
+                if (isEx) {
+                    statusHTML = `
+                        <div class="timer" id="timer-${acc.id}">--:--:--</div>
+                        <div class="progress-bg">
+                            <div class="progress-fill" id="prog-${acc.id}"></div>
+                        </div>
+                    `;
+                }
+
+                let actionHTML = isEx 
+                    ? `<button class="btn btn-restore" onclick="restoreAccount('${acc.id}')">Restore</button>`
+                    : `<button class="btn btn-exhaust" onclick="exhaustAccount('${acc.id}')">Exhaust</button>`;
+
+                row.innerHTML = `
+                    <div class="acc-info">
+                        <div class="acc-name">${escapeHtml(acc.name)}</div>
+                        <div class="acc-email">${escapeHtml(acc.email || '—')}</div>
+                    </div>
+                    <div class="acc-status">${statusHTML}</div>
+                    <div class="acc-actions">
+                        ${actionHTML}
+                        <button class="btn btn-icon" title="Edit" onclick="openEditModal('${acc.id}')"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+                        <button class="btn btn-icon" title="Delete" onclick="deleteAccount('${acc.id}')"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+                    </div>
+                `;
+                container.appendChild(row);
+                updateTimers(acc);
+            });
+        }
+
+        function tick() {
+            let changed = false;
+            const now = Date.now();
+            accounts.forEach(acc => {
+                if (acc.status === 'exhausted' && acc.cooldownEnd) {
+                    if (now >= acc.cooldownEnd) {
+                        acc.status = 'available';
+                        changed = true;
+                    } else {
+                        updateTimers(acc);
+                    }
+                }
+            });
+            if (changed) {
+                saveToStorage();
+                renderAll();
+            }
+        }
+
+        function updateTimers(acc) {
+            if (acc.status !== 'exhausted') return;
+            const timerEl = document.getElementById(`timer-${acc.id}`);
+            const progEl = document.getElementById(`prog-${acc.id}`);
+            if (!timerEl) return;
+
+            const now = Date.now();
+            const diff = Math.max(0, acc.cooldownEnd - now);
+            
+            const d = Math.floor(diff / (24*3600*1000));
+            const h = Math.floor((diff % (24*3600*1000)) / (3600*1000));
+            const m = Math.floor((diff % (3600*1000)) / (60*1000));
+            
+            timerEl.innerText = `${d}d ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m`;
+
+            if (progEl && acc.exhaustedAt) {
+                const total = acc.cooldownEnd - acc.exhaustedAt;
+                const pct = Math.min(100, Math.max(0, ((now - acc.exhaustedAt) / total) * 100));
+                progEl.style.width = `${pct}%`;
+            }
+        }
+
+        function exhaustAccount(id) {
+            const acc = accounts.find(a => a.id === id);
+            if (acc) {
+                acc.status = 'exhausted';
+                acc.exhaustedAt = Date.now();
+                acc.cooldownEnd = Date.now() + COOLDOWN_MS;
+                logEvent('exhausted');
+                saveToStorage();
+                renderAll();
+            }
+        }
+
+        function restoreAccount(id) {
+            const acc = accounts.find(a => a.id === id);
+            if (acc) {
+                acc.status = 'available';
+                saveToStorage();
+                renderAll();
+            }
+        }
+
+        function deleteAccount(id) {
+            if (confirm("Delete this account from tracking?")) {
+                accounts = accounts.filter(a => a.id !== id);
+                saveToStorage();
+                renderAll();
+            }
+        }
+
+        function logEvent(action) {
+            activityLogs.push({ time: Date.now(), action });
+            if (activityLogs.length > 50) activityLogs.shift();
+        }
+        function clearLogs() {
+            if (confirm("Clear graph history?")) { activityLogs = []; saveToStorage(); renderChart(); }
+        }
+
+        function renderChart() {
+            const container = document.getElementById('chart-bars');
+            container.innerHTML = '';
+
+            const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            const counts = [0,0,0,0,0,0,0];
+            const now = new Date();
+
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(); d.setDate(now.getDate() - i);
+                const count = activityLogs.filter(log => new Date(log.time).toDateString() === d.toDateString()).length;
+                counts[6-i] = { label: days[d.getDay()], count };
+            }
+
+            const maxVal = Math.max(...counts.map(c => c.count), 1);
+
+            counts.forEach(day => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'chart-bar-wrapper';
+                const h = (day.count / maxVal) * 100 + 5;
+                wrapper.innerHTML = `
+                    <div class="chart-bar" style="height: ${h}%" data-val="${day.count}"></div>
+                    <span class="chart-lbl">${day.label}</span>
+                `;
+                container.appendChild(wrapper);
+            });
+        }
+
+        function openAddModal() {
+            document.getElementById('modal-title').innerText = "Add Account";
+            document.getElementById('account-form').reset();
+            document.getElementById('form-account-id').value = '';
+            document.getElementById('form-status').value = 'available';
+            toggleCooldownInputs();
+            document.getElementById('account-modal').classList.add('active');
+        }
+
+        function openEditModal(id) {
+            const acc = accounts.find(a => a.id === id);
+            if (!acc) return;
+            document.getElementById('modal-title').innerText = "Edit Account";
+            document.getElementById('form-account-id').value = acc.id;
+            document.getElementById('form-name').value = acc.name;
+            document.getElementById('form-email').value = acc.email || '';
+            document.getElementById('form-status').value = acc.status;
+            
+            if (acc.status === 'exhausted' && acc.cooldownEnd) {
+                const diff = acc.cooldownEnd - Date.now();
+                document.getElementById('form-cooldown-days').value = Math.max(0, Math.floor(diff / (24*3600*1000)));
+                document.getElementById('form-cooldown-hours').value = Math.max(0, Math.floor((diff % (24*3600*1000)) / (3600*1000)));
+            } else {
+                document.getElementById('form-cooldown-days').value = 7;
+                document.getElementById('form-cooldown-hours').value = 0;
+            }
+            toggleCooldownInputs();
+            document.getElementById('account-modal').classList.add('active');
+        }
+
+        function toggleCooldownInputs() {
+            document.getElementById('cooldown-adjustments').style.display = 
+                document.getElementById('form-status').value === 'exhausted' ? 'block' : 'none';
+        }
+
+        function closeModal() { document.getElementById('account-modal').classList.remove('active'); }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('form-account-id').value;
+            const name = document.getElementById('form-name').value;
+            const email = document.getElementById('form-email').value;
+            const status = document.getElementById('form-status').value;
+            
+            let exAt = null, end = null;
+            if (status === 'exhausted') {
+                const d = parseInt(document.getElementById('form-cooldown-days').value) || 0;
+                const h = parseInt(document.getElementById('form-cooldown-hours').value) || 0;
+                end = Date.now() + (d*24*3600*1000) + (h*3600*1000);
+                exAt = end - COOLDOWN_MS;
+            }
+
+            if (id) {
+                const acc = accounts.find(a => a.id === id);
+                acc.name = name; acc.email = email; acc.status = status;
+                acc.exhaustedAt = exAt; acc.cooldownEnd = end;
+            } else {
+                accounts.push({ id: 'acc-'+Date.now(), name, email, status, exhaustedAt: exAt, cooldownEnd: end });
+            }
+            
+            saveToStorage(); closeModal(); renderAll();
+        }
+
+        function exportBackup() {
+            const data = {
+                accounts: accounts,
+                logs: activityLogs
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `antigravity_cooldown_backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importBackup() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = evt => {
+                    try {
+                        const parsed = JSON.parse(evt.target.result);
+                        if (parsed.accounts && Array.isArray(parsed.accounts)) {
+                            accounts = parsed.accounts;
+                            activityLogs = parsed.logs || [];
+                            saveToStorage();
+                            renderAll();
+                            alert("Backup imported successfully!");
+                        } else {
+                            alert("Invalid backup file format.");
+                        }
+                    } catch (err) {
+                        alert("Failed to parse JSON file.");
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function escapeHtml(s) { return s?s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'):''; }
+    </script>
+</body>
+</html>
